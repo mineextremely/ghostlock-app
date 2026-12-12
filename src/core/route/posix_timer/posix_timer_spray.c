@@ -716,6 +716,23 @@ int ptimer_retain_pages(void)
     if (keeper < 0)
         return -1;
     if (keeper == 0) {
+        /*
+         * Detach from the launching session.  The parent exits right after the
+         * handoff; a keeper still bound to the parent's session can be SIGHUPed
+         * by pty teardown, and a dying keeper frees the reclaimed pages the
+         * fake cred still points into (panic).  setsid() also drops the
+         * inherited stdio so the keeper cannot keep the caller's pipe alive.
+         */
+        setsid();
+        signal(SIGHUP, SIG_IGN);
+        int null_fd = open("/dev/null", O_RDWR);
+        if (null_fd >= 0) {
+            dup2(null_fd, STDIN_FILENO);
+            dup2(null_fd, STDOUT_FILENO);
+            dup2(null_fd, STDERR_FILENO);
+            if (null_fd > STDERR_FILENO)
+                close(null_fd);
+        }
         ptimer_pin(ptimer_state()->cpu);
         for (;;)
             pause();
