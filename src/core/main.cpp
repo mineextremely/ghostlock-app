@@ -19,6 +19,7 @@
 #include "route/orchestrator.hpp"
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -29,6 +30,8 @@ using namespace lsprivilege;
 
 
 int main(int argc, char **argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
     /* Re-exec entry for the CVE-2026-98260 child: it must own a private real
      * cred, and it never returns to the normal profile/CLI path. */
     if (argc >= 4 && std::strcmp(argv[1], "--ptimer-child") == 0) {
